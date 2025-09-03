@@ -1,0 +1,85 @@
+const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
+const TerserPlugin = require('terser-webpack-plugin');
+const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
+
+module.exports = {
+  webpack: {
+    configure: (webpackConfig, { env, paths }) => {
+      // Optimize for production builds
+      if (env === 'production') {
+        // Enable tree shaking
+        webpackConfig.optimization = {
+          ...webpackConfig.optimization,
+          usedExports: true,
+          sideEffects: false,
+          splitChunks: {
+            chunks: 'all',
+            cacheGroups: {
+              vendor: {
+                test: /[\\/]node_modules[\\/]/,
+                name: 'vendors',
+                chunks: 'all',
+                priority: 10,
+              },
+              common: {
+                name: 'common',
+                minChunks: 2,
+                chunks: 'all',
+                priority: 5,
+                reuseExistingChunk: true,
+              },
+            },
+          },
+          minimizer: [
+            new TerserPlugin({
+              terserOptions: {
+                compress: {
+                  drop_console: true,
+                  drop_debugger: true,
+                },
+                mangle: true,
+              },
+              extractComments: false,
+            }),
+            new CssMinimizerPlugin(),
+          ],
+        };
+
+        // Remove bundle analyzer in production unless explicitly enabled
+        if (process.env.ANALYZE) {
+          webpackConfig.plugins.push(
+            new BundleAnalyzerPlugin({
+              analyzerMode: 'static',
+              openAnalyzer: false,
+            })
+          );
+        }
+      }
+
+      // Fix for React Refresh compatibility
+      if (env === 'development') {
+        // Ensure React Refresh works properly
+        webpackConfig.resolve = {
+          ...webpackConfig.resolve,
+          fallback: {
+            ...webpackConfig.resolve.fallback,
+            crypto: false,
+            stream: false,
+            util: false,
+          },
+        };
+      }
+
+      // Optimize module resolution
+      webpackConfig.resolve = {
+        ...webpackConfig.resolve,
+        alias: {
+          ...webpackConfig.resolve.alias,
+          // Add any specific aliases here if needed
+        },
+      };
+
+      return webpackConfig;
+    },
+  },
+};

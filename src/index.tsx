@@ -4,6 +4,16 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 
+// Clean up any existing service workers and caches to prevent stale chunk errors
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((registrations) => {
+    registrations.forEach((registration) => registration.unregister());
+  });
+}
+if (window.caches && typeof window.caches.keys === 'function') {
+  window.caches.keys().then((keys) => keys.forEach((key) => window.caches.delete(key)));
+}
+
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
 );
